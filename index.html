@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KPI Petugas dan Pengawas Survei Ubinan 2026</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7fb;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #1f4e79;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(31, 78, 121, 0.25);
+    }
+    .mode-active {
+      background-color: #1f4e79;
+      color: #ffffff;
+    }
+    .chart-scroll-container {
+      overflow-y: auto;
+      max-height: 78vh;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-[#1f4e79] via-[#1b4368] to-[#0f2f4d] text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-medium tracking-wide mb-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="headerSourceBadge">Sumber Data: Gabungan (Padi + Palawija) • 47 Petugas • 17 Pengawas</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            KPI Petugas dan Pengawas Survei Ubinan 2026
+          </h1>
+          <p class="text-blue-100 text-sm sm:text-base mt-1">
+            Monitoring perbandingan <span class="font-semibold text-white">% Dicacah &amp; % Diolah vs Target</span> serta evaluasi <span class="font-semibold text-white">Nilai KPI (Skala 0–100)</span>
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleWeightPanel()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+            </svg>
+            Atur Bobot KPI
+          </button>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl px-4 py-2 text-right">
+            <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Rumus Target</div>
+            <div class="text-xs sm:text-sm font-bold font-mono text-white">round(Total Assigned / 2)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Menu Pilihan Dataset / Komoditas -->
+    <section aria-label="Pilihan Dataset Komoditas" class="bg-white rounded-2xl p-4 shadow-md border-2 border-[#1f4e79]/15">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#1f4e79]">Pilih Dataset Komoditas</span>
+          <p id="datasetDescText" class="text-xs text-slate-500 mt-0.5">
+            Menampilkan hasil matching otomatis berdasarkan nama <strong>Petugas (Pencacah)</strong> dari data Padi &amp; Palawija.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-auto">
+          <button id="dsBtnGabungan" onclick="switchDataset('gabungan')" class="mode-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer flex flex-col items-center justify-center border border-[#1f4e79]">
+            <span>Gabungan (Padi + Palawija)</span>
+            <span class="text-[10px] font-medium opacity-90">47 Petugas • 17 Pengawas</span>
+          </button>
+          <button id="dsBtnPadi" onclick="switchDataset('padi')" class="bg-slate-50 hover:bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex flex-col items-center justify-center border border-slate-200">
+            <span>Padi</span>
+            <span class="text-[10px] font-medium text-slate-500">45 Petugas • 17 Pengawas</span>
+          </button>
+          <button id="dsBtnPalawija" onclick="switchDataset('palawija')" class="bg-slate-50 hover:bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex flex-col items-center justify-center border border-slate-200">
+            <span>Palawija</span>
+            <span class="text-[10px] font-medium text-slate-500">27 Petugas • 14 Pengawas</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Panel: Pengaturan Bobot KPI Dinamis -->
+    <section id="weightPanel" class="hidden bg-white rounded-2xl p-5 shadow-md border border-blue-200/80">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+        <div>
+          <h2 class="text-sm font-bold text-[#1f4e79]">⚙️ Pengaturan Bobot KPI Dinamis (Skala 0–100)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Ubah bobot komponen untuk simulasi perhitungan KPI secara real-time. Total bobot disarankan sama dengan <strong>100%</strong>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="weightTotalBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Total Bobot: 100%
+          </span>
+          <button onclick="resetWeights()" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            Reset Default
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <label for="wDiolah" class="block text-xs font-bold text-slate-700">C_diolah (% Diolah vs Target)</label>
+          <p class="text-[11px] text-slate-500 mb-2">Dibatasi maks. 100%</p>
+          <div class="flex items-center gap-2">
+            <input id="wDiolah" type="number" min="0" max="100" step="1" value="50" oninput="onWeightChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-[#16a34a] focus:outline-none focus:ring-2 focus:ring-[#1f4e79]" />
+            <span class="text-sm font-bold text-slate-600">%</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <label for="wDicacah" class="block text-xs font-bold text-slate-700">C_dicacah (% Dicacah vs Target)</label>
+          <p class="text-[11px] text-slate-500 mb-2">Dibatasi maks. 100%</p>
+          <div class="flex items-center gap-2">
+            <input id="wDicacah" type="number" min="0" max="100" step="1" value="25" oninput="onWeightChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-[#3b82f6] focus:outline-none focus:ring-2 focus:ring-[#1f4e79]" />
+            <span class="text-sm font-bold text-slate-600">%</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <label for="wKonversi" class="block text-xs font-bold text-slate-700">K (Konversi Diolah/Dicacah)</label>
+          <p class="text-[11px] text-slate-500 mb-2">Rasio penyelesaian olah</p>
+          <div class="flex items-center gap-2">
+            <input id="wKonversi" type="number" min="0" max="100" step="1" value="15" oninput="onWeightChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-amber-600 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]" />
+            <span class="text-sm font-bold text-slate-600">%</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+          <label for="wVolume" class="block text-xs font-bold text-slate-700">V (Skor Volume Diolah)</label>
+          <p class="text-[11px] text-slate-500 mb-2">Relatif thd maks. volume</p>
+          <div class="flex items-center gap-2">
+            <input id="wVolume" type="number" min="0" max="100" step="1" value="10" oninput="onWeightChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-purple-600 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]" />
+            <span class="text-sm font-bold text-slate-600">%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section aria-label="Ringkasan KPI" class="space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Assigned</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="sumAssigned" class="text-2xl font-extrabold text-[#1f4e79]">0</span>
+            <span class="text-xs font-medium text-slate-500">(100%)</span>
+          </div>
+          <p id="sumEntityCounts" class="mt-1 text-[11px] text-slate-500">-</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Target</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="sumTarget" class="text-2xl font-extrabold text-[#dc2626]">0</span>
+            <span class="text-[11px] font-semibold text-slate-500">round(A/2)</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-500">Batas capaian 100%</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Dicacah</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="sumDicacah" class="text-2xl font-extrabold text-[#3b82f6]">0</span>
+            <span id="sumDicacahPct" class="text-[11px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">0%</span>
+          </div>
+          <p id="sumDicacahSub" class="mt-1 text-[11px] text-slate-500">vs Target</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:shadow-md transition">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Diolah</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="sumDiolah" class="text-2xl font-extrabold text-[#16a34a]">0</span>
+            <span id="sumDiolahPct" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full">0%</span>
+          </div>
+          <p id="sumDiolahSub" class="mt-1 text-[11px] text-slate-500">vs Target</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-emerald-50 to-white rounded-2xl p-4 shadow-sm border border-emerald-200 hover:shadow-md transition">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Rata-rata KPI Petugas</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="avgKpiPetugas" class="text-2xl font-extrabold text-emerald-700">0</span>
+            <span class="text-xs font-semibold text-emerald-600">/ 100</span>
+          </div>
+          <p id="avgKpiPetugasCat" class="mt-1 text-[11px] font-semibold text-emerald-700">-</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-4 shadow-sm border border-blue-200 hover:shadow-md transition">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800">Rata-rata KPI Pengawas</span>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="avgKpiPengawas" class="text-2xl font-extrabold text-blue-700">0</span>
+            <span class="text-xs font-semibold text-blue-600">/ 100</span>
+          </div>
+          <p id="avgKpiPengawasCat" class="mt-1 text-[11px] font-semibold text-blue-700">-</p>
+        </div>
+      </div>
+
+      <!-- Strip Distribusi Kategori KPI -->
+      <div class="bg-white rounded-2xl px-5 py-3 shadow-sm border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="distLabelPetugas" class="font-bold uppercase tracking-wider text-slate-600">Distribusi Kategori KPI Petugas:</span>
+          <span id="distPetugasA" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">A: 0</span>
+          <span id="distPetugasB" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-blue-50 text-blue-700 border border-blue-200">B: 0</span>
+          <span id="distPetugasC" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-700 border border-amber-200">C: 0</span>
+          <span id="distPetugasD" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-red-50 text-red-700 border border-red-200">D: 0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="distLabelPengawas" class="font-bold uppercase tracking-wider text-slate-600">Pengawas:</span>
+          <span id="distPengawasA" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">A: 0</span>
+          <span id="distPengawasB" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-blue-50 text-blue-700 border border-blue-200">B: 0</span>
+          <span id="distPengawasC" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-amber-50 text-amber-700 border border-amber-200">C: 0</span>
+          <span id="distPengawasD" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-red-50 text-red-700 border border-red-200">D: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200 inline-flex flex-wrap gap-1 w-full sm:w-auto">
+      <button id="tabBtnPetugas" onclick="switchTab('petugas')" class="tab-active flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+        Grafik Petugas
+      </button>
+      <button id="tabBtnPengawas" onclick="switchTab('pengawas')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer">
+        Grafik Pengawas
+      </button>
+      <button id="tabBtnKorelasi" onclick="switchTab('korelasi')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer">
+        Korelasi KPI
+      </button>
+      <button id="tabBtnTabel" onclick="switchTab('tabel')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer">
+        Data Tabel &amp; Export
+      </button>
+    </div>
+
+    <!-- TAB 1: GRAFIK PETUGAS -->
+    <section id="panelPetugas" class="space-y-4">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button id="modePetugasCapaian" onclick="setPetugasChartMode('capaian')" class="mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Capaian (% vs Target)
+            </button>
+            <button id="modePetugasKpi" onclick="setPetugasChartMode('kpi')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Skor KPI Petugas (0–100)
+            </button>
+          </div>
+          <button onclick="downloadPetugasPNG()" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-[#1f4e79] hover:bg-[#163a5c] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download PNG Grafik Petugas
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <label for="sortPetugas" class="block text-xs font-semibold text-slate-600 mb-1.5">Urutkan Berdasarkan</label>
+            <select id="sortPetugas" onchange="renderPetugasChart()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="kpiDesc">Nilai KPI Tertinggi</option>
+              <option value="kpiAsc">Nilai KPI Terendah</option>
+              <option value="pDiolah">% Diolah vs Target (Tertinggi)</option>
+              <option value="pDicacah">% Dicacah vs Target (Tertinggi)</option>
+              <option value="diolah">Jumlah Diolah (Terbanyak)</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterPengawas" class="block text-xs font-semibold text-slate-600 mb-1.5">Filter Pengawas</label>
+            <select id="filterPengawas" onchange="renderPetugasChart()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="ALL">Semua Pengawas</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterKategoriPetugas" class="block text-xs font-semibold text-slate-600 mb-1.5">Filter Kategori KPI</label>
+            <select id="filterKategoriPetugas" onchange="renderPetugasChart()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="ALL">Semua Kategori KPI</option>
+              <option value="Sangat Baik (A)">Sangat Baik (A) ≥ 85</option>
+              <option value="Baik (B)">Baik (B) 70–84.99</option>
+              <option value="Cukup (C)">Cukup (C) 50–69.99</option>
+              <option value="Perlu Pembinaan (D)">Perlu Pembinaan (D) &lt; 50</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterStatus" class="block text-xs font-semibold text-slate-600 mb-1.5">Filter Status Target</label>
+            <select id="filterStatus" onchange="renderPetugasChart()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="ALL">Semua Status</option>
+              <option value="Tercapai (Diolah)">Tercapai (Diolah)</option>
+              <option value="Dicacah Tercapai (Diolah Belum)">Dicacah Tercapai (Diolah Belum)</option>
+              <option value="Belum Tercapai">Belum Tercapai</option>
+              <option value="Target 0">Target 0</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 py-3 text-xs text-slate-600">
+          <div id="petugasCountInfo" class="font-semibold text-slate-700">Menampilkan 0 petugas</div>
+          <div id="petugasLegend" class="flex flex-wrap items-center gap-3"></div>
+        </div>
+
+        <div class="chart-scroll-container border border-slate-100 rounded-xl p-2 bg-white">
+          <div id="petugasChartWrapper" class="relative w-full" style="height: 1500px;">
+            <canvas id="petugasChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GRAFIK PENGAWAS -->
+    <section id="panelPengawas" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <button id="modePengawasCapaian" onclick="setPengawasChartMode('capaian')" class="mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Capaian (% vs Target)
+            </button>
+            <button id="modePengawasKpi" onclick="setPengawasChartMode('kpi')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Skor KPI Pengawas (0–100)
+            </button>
+          </div>
+          <button onclick="downloadPengawasPNG()" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-[#1f4e79] hover:bg-[#163a5c] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download PNG Grafik Pengawas
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-slate-100">
+          <div class="w-full sm:w-72">
+            <label for="sortPengawas" class="block text-xs font-semibold text-slate-600 mb-1.5">Urutkan Pengawas Berdasarkan</label>
+            <select id="sortPengawas" onchange="renderPengawasView()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="kpiDesc">Nilai KPI Tertinggi</option>
+              <option value="kpiAsc">Nilai KPI Terendah</option>
+              <option value="pDiolah">% Diolah vs Target (Tertinggi)</option>
+              <option value="pDicacah">% Dicacah vs Target (Tertinggi)</option>
+              <option value="diolah">Jumlah Diolah (Terbanyak)</option>
+            </select>
+          </div>
+          <div id="pengawasLegend" class="flex flex-wrap items-center gap-3 text-xs text-slate-600"></div>
+        </div>
+
+        <div class="border border-slate-100 rounded-xl p-2 bg-white mt-3">
+          <div id="pengawasChartWrapper" class="relative w-full" style="height: 680px;">
+            <canvas id="pengawasChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB KORELASI KPI PENGAWAS VS PETUGAS -->
+    <section id="panelKorelasi" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-[#1f4e79]">Analisis Korelasi KPI Pengawas vs KPI Petugas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Mengukur seberapa kuat hubungan antara capaian agregat KPI Pengawas (sumbu X) dengan KPI masing-masing Petugas di bawahnya (sumbu Y).</p>
+          </div>
+          <button onclick="downloadKorelasiPNG()" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-[#1f4e79] hover:bg-[#163a5c] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Download PNG Korelasi
+          </button>
+        </div>
+
+        <!-- Ringkasan Statistik Korelasi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Korelasi Pearson (r)</span>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="corrRVal" class="text-2xl font-extrabold text-[#1f4e79]">0.000</span>
+            </div>
+            <p id="corrStrength" class="mt-1 text-xs font-semibold text-emerald-700">-</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Koefisien Determinasi (R²)</span>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="corrR2Val" class="text-2xl font-extrabold text-blue-700">0.0%</span>
+            </div>
+            <p class="mt-1 text-[11px] text-slate-500">Proporsi variasi KPI petugas</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Persamaan Regresi</span>
+            <div class="mt-1">
+              <span id="corrEq" class="text-sm font-bold font-mono text-slate-800">y = 0.00x + 0.00</span>
+            </div>
+            <p class="mt-1 text-[11px] text-slate-500">Garis tren linier</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Jumlah Pasangan Data</span>
+            <div class="mt-1">
+              <span id="corrN" class="text-2xl font-extrabold text-slate-800">0</span>
+            </div>
+            <p class="mt-1 text-[11px] text-slate-500">Titik petugas &amp; pengawas</p>
+          </div>
+        </div>
+
+        <!-- Kotak Interpretasi Otomatis Korelasi -->
+        <div id="corrInterpretationBox" class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div class="font-bold text-[#1f4e79] mb-1">Interpretasi Otomatis</div>
+          <p id="corrInterpretationText">-</p>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-1">
+          <span class="font-semibold text-slate-700">Warna titik menunjukkan Kategori KPI Petugas:</span>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#16a34a]"></span> A (≥85)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#2563eb]"></span> B (70–84.99)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#d97706]"></span> C (50–69.99)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#dc2626]"></span> D (&lt;50)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-5 h-0.5 border-t-2 border-dashed border-[#0f2f4d]"></span> Garis Regresi</span>
+          </div>
+        </div>
+
+        <!-- Scatter Plot Container -->
+        <div class="border border-slate-100 rounded-xl p-3 bg-white">
+          <div class="relative w-full" style="height: 460px;">
+            <canvas id="korelasiChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Rincian Pasangan KPI -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#1f4e79]">Rincian Selisih (Gap) KPI Petugas vs KPI Pengawas</h3>
+            <p class="text-xs text-slate-500">Gap = KPI Petugas − KPI Pengawas (positif: penopang utama, negatif: prioritas pembinaan)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="corrFilterPengawas" onchange="renderKorelasiView()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="ALL">Semua Pengawas</option>
+            </select>
+            <select id="corrSortGap" onchange="renderKorelasiView()" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="gapDesc">Gap Positif Terbesar</option>
+              <option value="gapAsc">Gap Negatif Terbesar (Outlier)</option>
+              <option value="pengawasAsc">Nama Pengawas (A–Z)</option>
+            </select>
+            <button onclick="exportKorelasiCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-96">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-[#1f4e79] text-white sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5 text-center text-xs font-semibold uppercase">No</th>
+                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase">Pengawas</th>
+                <th class="px-3 py-2.5 text-center text-xs font-semibold uppercase">KPI Pengawas (X)</th>
+                <th class="px-4 py-2.5 text-left text-xs font-semibold uppercase">Petugas</th>
+                <th class="px-3 py-2.5 text-center text-xs font-semibold uppercase">KPI Petugas (Y)</th>
+                <th class="px-3 py-2.5 text-center text-xs font-semibold uppercase">Gap (Y − X)</th>
+                <th class="px-4 py-2.5 text-center text-xs font-semibold uppercase">Kategori Petugas</th>
+              </tr>
+            </thead>
+            <tbody id="korelasiTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATA TABEL & EXPORT -->
+    <section id="panelTabel" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="px-5 pt-5 pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="tabelHeaderTitle" class="text-base font-bold text-[#1f4e79]">Data Tabel &amp; KPI Petugas</h2>
+            <p id="tabelHeaderSub" class="text-xs text-slate-500 mt-0.5">Menampilkan rincian capaian dan nilai KPI per petugas pencacah</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start sm:self-auto">
+            <button id="tableModePetugas" onclick="setTableMode('petugas')" class="mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Petugas
+            </button>
+            <button id="tableModePengawas" onclick="setTableMode('pengawas')" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Pengawas
+            </button>
+          </div>
+        </div>
+
+        <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/50">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+              <input type="text" id="searchInput" oninput="renderDataTable()" placeholder="Cari petugas, pengawas, atau kecamatan..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#1f4e79]" />
+            </div>
+            <select id="filterKategoriTabel" onchange="renderDataTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1f4e79]">
+              <option value="ALL">Semua Kategori KPI</option>
+              <option value="Sangat Baik (A)">Sangat Baik (A)</option>
+              <option value="Baik (B)">Baik (B)</option>
+              <option value="Cukup (C)">Cukup (C)</option>
+              <option value="Perlu Pembinaan (D)">Perlu Pembinaan (D)</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="exportActiveBtn" onclick="exportActiveCSV()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span id="exportActiveBtnText">Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead id="fullTableHead" class="bg-[#1f4e79] text-white"></thead>
+            <tbody id="fullTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+        <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-600 flex justify-between items-center">
+          <span id="tableCountInfo">Menampilkan 0 baris</span>
+          <span>Urutan berdasarkan Nilai KPI tertinggi</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+    <div class="bg-[#0f2f4d] text-white px-4 py-3 rounded-xl shadow-xl border border-white/10 text-sm font-medium flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMsg">Berhasil!</span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-slate-500">
+      KPI Petugas dan Pengawas Survei Ubinan 2026 • Rumus Default: <span class="font-mono font-semibold">KPI = 0.50·C_diolah + 0.25·C_dicacah + 0.15·K + 0.10·V</span>
+    </div>
+  </footer>
+
+  <script>
+    // Data Padi (45 petugas, 17 pengawas)
+    const padiData = [
+      { kec: "190", pengawas: "Andi Bulkis", petugas: "rudyudy72@gmail.com", assigned: 9, target: 4, dicacah: 9, diolah: 9, status: "Tercapai (Diolah)" },
+      { kec: "141", pengawas: "Chaeran", petugas: "Saharuddin", assigned: 28, target: 14, dicacah: 28, diolah: 28, status: "Tercapai (Diolah)" },
+      { kec: "80", pengawas: "Aliffan Alfa Firdaus", petugas: "ARWANSHAH", assigned: 10, target: 5, dicacah: 10, diolah: 10, status: "Tercapai (Diolah)" },
+      { kec: "200", pengawas: "Irwan", petugas: "rahmanretak9@gmail.com", assigned: 2, target: 1, dicacah: 2, diolah: 2, status: "Tercapai (Diolah)" },
+      { kec: "80", pengawas: "Aliffan Alfa Firdaus", petugas: "Ahmad Ridwan", assigned: 24, target: 12, dicacah: 24, diolah: 22, status: "Tercapai (Diolah)" },
+      { kec: "180", pengawas: "Azwar", petugas: "muhammadsuhri438@gmail.com", assigned: 17, target: 8, dicacah: 13, diolah: 12, status: "Tercapai (Diolah)" },
+      { kec: "190", pengawas: "Andi Bulkis", petugas: "Rudy", assigned: 19, target: 10, dicacah: 16, diolah: 14, status: "Tercapai (Diolah)" },
+      { kec: "30", pengawas: "Widaryani", petugas: "akbarnurjannaramli@gmail.com", assigned: 15, target: 8, dicacah: 13, diolah: 11, status: "Tercapai (Diolah)" },
+      { kec: "80", pengawas: "Aliffan Alfa Firdaus", petugas: "iwanwindow26@gmail.com", assigned: 16, target: 8, dicacah: 11, diolah: 11, status: "Tercapai (Diolah)" },
+      { kec: "220", pengawas: "Andi Darwis", petugas: "IRWAN", assigned: 88, target: 44, dicacah: 63, diolah: 60, status: "Tercapai (Diolah)" },
+      { kec: "30", pengawas: "Widaryani", petugas: "aldaarif379@gmail.com", assigned: 18, target: 9, dicacah: 13, diolah: 12, status: "Tercapai (Diolah)" },
+      { kec: "100", pengawas: "Widaryani", petugas: "Muhammad Naim", assigned: 29, target: 14, dicacah: 20, diolah: 15, status: "Tercapai (Diolah)" },
+      { kec: "40", pengawas: "Muhammad Nafi Dzakwan", petugas: "Abdul Malik", assigned: 12, target: 6, dicacah: 12, diolah: 6, status: "Tercapai (Diolah)" },
+      { kec: "70", pengawas: "Andi Darwis", petugas: "ANDIHAERUNPALLAWA", assigned: 13, target: 6, dicacah: 10, diolah: 6, status: "Tercapai (Diolah)" },
+      { kec: "200", pengawas: "Irwan", petugas: "ishaksalam03@gmail.com", assigned: 2, target: 1, dicacah: 1, diolah: 1, status: "Tercapai (Diolah)" },
+      { kec: "720", pengawas: "Widaryani", petugas: "chulenk352@gmail.com", assigned: 14, target: 7, dicacah: 6, diolah: 6, status: "Belum Tercapai" },
+      { kec: "150", pengawas: "Chaeran", petugas: "ANDI HERMANTO", assigned: 25, target: 12, dicacah: 9, diolah: 9, status: "Belum Tercapai" },
+      { kec: "70", pengawas: "Andi Darwis", petugas: "sofyan017@gmail.com", assigned: 7, target: 4, dicacah: 3, diolah: 3, status: "Belum Tercapai" },
+      { kec: "40", pengawas: "Muhammad Nafi Dzakwan", petugas: "taufri@gmail.com", assigned: 22, target: 11, dicacah: 15, diolah: 8, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "130", pengawas: "Nini", petugas: "syarief.kate89@gmail.com", assigned: 21, target: 10, dicacah: 21, diolah: 7, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "50", pengawas: "Aliffan Alfa Firdaus", petugas: "Andi Alvin", assigned: 25, target: 12, dicacah: 8, diolah: 8, status: "Belum Tercapai" },
+      { kec: "730", pengawas: "Renny", petugas: "AndiDefriSaputra", assigned: 38, target: 19, dicacah: 36, diolah: 12, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "20", pengawas: "Tasriful", petugas: "amiruddin14051991@gmail.com", assigned: 10, target: 5, dicacah: 3, diolah: 3, status: "Belum Tercapai" },
+      { kec: "20", pengawas: "Tasriful", petugas: "habibiwijatobone100882@gmail.com", assigned: 33, target: 16, dicacah: 11, diolah: 9, status: "Belum Tercapai" },
+      { kec: "70", pengawas: "Andi Darwis", petugas: "Andi Nanang", assigned: 26, target: 13, dicacah: 7, diolah: 7, status: "Belum Tercapai" },
+      { kec: "140", pengawas: "Chaeran", petugas: "TAFSIR", assigned: 9, target: 4, dicacah: 2, diolah: 2, status: "Belum Tercapai" },
+      { kec: "180", pengawas: "Azwar", petugas: "Muh. Alwi", assigned: 27, target: 14, dicacah: 6, diolah: 6, status: "Belum Tercapai" },
+      { kec: "90", pengawas: "Karina Rezky Novita", petugas: "ARDY ADRYAN", assigned: 21, target: 10, dicacah: 6, diolah: 4, status: "Belum Tercapai" },
+      { kec: "210", pengawas: "Andi Ahmad Amir", petugas: "hamzahjafar50@gmail.com", assigned: 20, target: 10, dicacah: 4, diolah: 4, status: "Belum Tercapai" },
+      { kec: "710", pengawas: "Rosmiati", petugas: "dausetna81@gmail.com", assigned: 11, target: 6, dicacah: 2, diolah: 2, status: "Belum Tercapai" },
+      { kec: "10", pengawas: "Darmiati", petugas: "Hasriliyani,", assigned: 14, target: 7, dicacah: 2, diolah: 2, status: "Belum Tercapai" },
+      { kec: "160", pengawas: "Chaeran", petugas: "Deddi Haryadi Iskandar, S.Kel", assigned: 7, target: 4, dicacah: 6, diolah: 1, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "110", pengawas: "Rusdiawan", petugas: "erwinardi0116@gmail.com", assigned: 32, target: 16, dicacah: 10, diolah: 3, status: "Belum Tercapai" },
+      { kec: "60", pengawas: "Darmiati", petugas: "ANDI MANDASINI", assigned: 25, target: 12, dicacah: 10, diolah: 2, status: "Belum Tercapai" },
+      { kec: "90", pengawas: "Karina Rezky Novita", petugas: "bbahtiar263@gmail.com", assigned: 28, target: 14, dicacah: 2, diolah: 2, status: "Belum Tercapai" },
+      { kec: "170", pengawas: "Irwan", petugas: "hamzahprima@gmail.com", assigned: 25, target: 12, dicacah: 15, diolah: 1, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "110", pengawas: "Rusdiawan", petugas: "Andi Subriadi", assigned: 33, target: 16, dicacah: 1, diolah: 1, status: "Belum Tercapai" },
+      { kec: "20", pengawas: "Tasriful", petugas: "SUBIR", assigned: 20, target: 10, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "120", pengawas: "Muhlis", petugas: "SRI", assigned: 16, target: 8, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "60", pengawas: "Darmiati", petugas: "juliawanwawan2020@gmail.com", assigned: 9, target: 4, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "10", pengawas: "Darmiati", petugas: "18 Muhammad", assigned: 4, target: 2, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "210", pengawas: "Andi Ahmad Amir", petugas: "aawaluddin335@gmail.com", assigned: 4, target: 2, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "210", pengawas: "Andi Ahmad Amir", petugas: "sugiantoskg01@gmail.com", assigned: 4, target: 2, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "120", pengawas: "Muhlis", petugas: "jhoemsaid988@gmail.com", assigned: 1, target: 0, dicacah: 0, diolah: 0, status: "Target 0" },
+      { kec: "150", pengawas: "Chaeran", petugas: "sarman7311150@gmail.com", assigned: 1, target: 0, dicacah: 0, diolah: 0, status: "Target 0" }
+    ];
+
+    // Data Palawija (27 petugas, 14 pengawas)
+    const palawijaData = [
+      { kec: "210", pengawas: "Andi Ahmad Amir", petugas: "aawaluddin335@gmail.com", assigned: 4, target: 2, dicacah: 4, diolah: 4, status: "Tercapai (Diolah)" },
+      { kec: "220", pengawas: "Andi Ahmad Amir", petugas: "IRWAN", assigned: 42, target: 21, dicacah: 34, diolah: 34, status: "Tercapai (Diolah)" },
+      { kec: "140", pengawas: "Chaeran", petugas: "Saharuddin", assigned: 41, target: 20, dicacah: 30, diolah: 30, status: "Tercapai (Diolah)" },
+      { kec: "180", pengawas: "Azwar", petugas: "muhammadsuhri438@gmail.com", assigned: 20, target: 10, dicacah: 14, diolah: 14, status: "Tercapai (Diolah)" },
+      { kec: "70", pengawas: "Andi Darwis", petugas: "Andi Nanang", assigned: 14, target: 7, dicacah: 8, diolah: 8, status: "Tercapai (Diolah)" },
+      { kec: "130", pengawas: "Nini", petugas: "syarief.kate89@gmail.com", assigned: 19, target: 10, dicacah: 19, diolah: 11, status: "Tercapai (Diolah)" },
+      { kec: "160", pengawas: "Chaeran", petugas: "Deddi Haryadi Iskandar, S.Kel", assigned: 56, target: 28, dicacah: 35, diolah: 30, status: "Tercapai (Diolah)" },
+      { kec: "200", pengawas: "Irwan", petugas: "mannasang0707@gmail.com", assigned: 28, target: 14, dicacah: 15, diolah: 15, status: "Tercapai (Diolah)" },
+      { kec: "140", pengawas: "Chaeran", petugas: "TAFSIR", assigned: 31, target: 16, dicacah: 17, diolah: 17, status: "Tercapai (Diolah)" },
+      { kec: "30", pengawas: "Widaryani", petugas: "aldaarif379@gmail.com", assigned: 49, target: 24, dicacah: 27, diolah: 25, status: "Tercapai (Diolah)" },
+      { kec: "40", pengawas: "Muhammad Nafi Dzakwan", petugas: "Abdul Malik", assigned: 2, target: 1, dicacah: 2, diolah: 1, status: "Tercapai (Diolah)" },
+      { kec: "20", pengawas: "Tasriful", petugas: "habibiwijatobone100882@gmail.com", assigned: 14, target: 7, dicacah: 10, diolah: 7, status: "Tercapai (Diolah)" },
+      { kec: "150", pengawas: "Chaeran", petugas: "ANDI HERMANTO", assigned: 29, target: 14, dicacah: 14, diolah: 14, status: "Tercapai (Diolah)" },
+      { kec: "170", pengawas: "Irwan", petugas: "hamzahprima@gmail.com", assigned: 29, target: 14, dicacah: 14, diolah: 14, status: "Tercapai (Diolah)" },
+      { kec: "80", pengawas: "Aliffan Alfa Firdaus", petugas: "iwanwindow26@gmail.com", assigned: 14, target: 7, dicacah: 7, diolah: 7, status: "Tercapai (Diolah)" },
+      { kec: "120", pengawas: "Muhlis", petugas: "jhoemsaid988@gmail.com", assigned: 14, target: 7, dicacah: 7, diolah: 7, status: "Tercapai (Diolah)" },
+      { kec: "190", pengawas: "Andi Bulkis", petugas: "A YOKER TIRO", assigned: 4, target: 2, dicacah: 2, diolah: 2, status: "Tercapai (Diolah)" },
+      { kec: "190", pengawas: "Andi Bulkis", petugas: "Rudy", assigned: 51, target: 26, dicacah: 24, diolah: 24, status: "Belum Tercapai" },
+      { kec: "60", pengawas: "Darmiati", petugas: "ANDI MANDASINI", assigned: 28, target: 14, dicacah: 14, diolah: 12, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "150", pengawas: "Chaeran", petugas: "sarman7311150@gmail.com", assigned: 10, target: 5, dicacah: 4, diolah: 4, status: "Belum Tercapai" },
+      { kec: "40", pengawas: "Muhammad Nafi Dzakwan", petugas: "taufri@gmail.com", assigned: 22, target: 11, dicacah: 22, diolah: 7, status: "Dicacah Tercapai (Diolah Belum)" },
+      { kec: "30", pengawas: "Widaryani", petugas: "akbarnurjannaramli@gmail.com", assigned: 16, target: 8, dicacah: 5, diolah: 5, status: "Belum Tercapai" },
+      { kec: "210", pengawas: "Andi Ahmad Amir", petugas: "hamzahjafar50@gmail.com", assigned: 14, target: 7, dicacah: 3, diolah: 3, status: "Belum Tercapai" },
+      { kec: "100", pengawas: "Widaryani", petugas: "Muhammad Naim", assigned: 28, target: 14, dicacah: 10, diolah: 5, status: "Belum Tercapai" },
+      { kec: "110", pengawas: "Rusdiawan", petugas: "Andi Subriadi", assigned: 22, target: 11, dicacah: 2, diolah: 2, status: "Belum Tercapai" },
+      { kec: "190", pengawas: "Andi Bulkis", petugas: "rudyudy72@gmail.com", assigned: 10, target: 5, dicacah: 0, diolah: 0, status: "Belum Tercapai" },
+      { kec: "10", pengawas: "Darmiati", petugas: "18 Muhammad", assigned: 4, target: 2, dicacah: 0, diolah: 0, status: "Belum Tercapai" }
+    ];
+
+    // Helper status target
+    function computeStatus(target, dicacah, diolah) {
+      if (target === 0) return "Target 0";
+      if (diolah >= target) return "Tercapai (Diolah)";
+      if (dicacah >= target) return "Dicacah Tercapai (Diolah Belum)";
+      return "Belum Tercapai";
+    }
+
+    // Matching otomatis data Padi & Palawija berdasarkan nama Petugas
+    function buildGabunganData() {
+      const map = new Map();
+      padiData.forEach(d => {
+        map.set(d.petugas, {
+          kec: d.kec,
+          pengawas: d.pengawas,
+          petugas: d.petugas,
+          assigned: d.assigned,
+          target: d.target,
+          dicacah: d.dicacah,
+          diolah: d.diolah,
+          sumber: "Padi"
+        });
+      });
+      palawijaData.forEach(d => {
+        if (map.has(d.petugas)) {
+          const existing = map.get(d.petugas);
+          existing.assigned += d.assigned;
+          existing.dicacah += d.dicacah;
+          existing.diolah += d.diolah;
+          existing.target = Math.round(existing.assigned / 2);
+          existing.sumber = "Padi & Palawija";
+        } else {
+          map.set(d.petugas, {
+            kec: d.kec,
+            pengawas: d.pengawas,
+            petugas: d.petugas,
+            assigned: d.assigned,
+            target: d.target,
+            dicacah: d.dicacah,
+            diolah: d.diolah,
+            sumber: "Palawija"
+          });
+        }
+      });
+      return Array.from(map.values()).map(item => ({
+        ...item,
+        status: computeStatus(item.target, item.dicacah, item.diolah)
+      }));
+    }
+
+    const gabunganData = buildGabunganData();
+
+    // State aplikasi
+    let activeDataset = 'gabungan'; // 'gabungan' | 'padi' | 'palawija'
+    let currentData = gabunganData;
+    let weights = { diolah: 50, dicacah: 25, konversi: 15, volume: 10 };
+    let petugasChartMode = 'capaian';
+    let pengawasChartMode = 'capaian';
+    let tableMode = 'petugas';
+    let petugasChartInstance = null;
+    let pengawasChartInstance = null;
+    let korelasiChartInstance = null;
+    let computedPetugas = [];
+    let computedPengawas = [];
+
+    function getKpiCategory(score) {
+      if (score >= 85) return { label: 'Sangat Baik (A)', short: 'A', color: '#16a34a' };
+      if (score >= 70) return { label: 'Baik (B)', short: 'B', color: '#2563eb' };
+      if (score >= 50) return { label: 'Cukup (C)', short: 'C', color: '#d97706' };
+      return { label: 'Perlu Pembinaan (D)', short: 'D', color: '#dc2626' };
+    }
+
+    function getCategoryBadge(catLabel) {
+      const colorMap = {
+        'Sangat Baik (A)': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Baik (B)': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Cukup (C)': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Perlu Pembinaan (D)': 'bg-red-50 text-red-700 border-red-200'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${colorMap[catLabel] || ''}">${catLabel}</span>`;
+    }
+
+    function getSumberBadge(sumber) {
+      if (sumber === 'Padi & Palawija') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-purple-50 text-purple-700 border-purple-200 whitespace-nowrap">Padi &amp; Palawija</span>`;
+      }
+      if (sumber === 'Palawija') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200 whitespace-nowrap">Palawija</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-sky-50 text-sky-700 border-sky-200 whitespace-nowrap">Padi</span>`;
+    }
+
+    function recalculateAllKPI() {
+      const wD = weights.diolah / 100;
+      const wC = weights.dicacah / 100;
+      const wK = weights.konversi / 100;
+      const wV = weights.volume / 100;
+
+      // 1. Petugas
+      const maxDiolahPetugas = Math.max(...currentData.map(d => d.diolah), 1);
+      computedPetugas = currentData.map(d => {
+        const pDicacah = d.target > 0 ? (d.dicacah / d.target) * 100 : 0;
+        const pDiolah = d.target > 0 ? (d.diolah / d.target) * 100 : 0;
+        const cDicacah = Math.min(pDicacah, 100);
+        const cDiolah = Math.min(pDiolah, 100);
+        const konversi = d.dicacah > 0 ? (d.diolah / d.dicacah) * 100 : 0;
+        const skorVol = (d.diolah / maxDiolahPetugas) * 100;
+        const kpi = (wD * cDiolah) + (wC * cDicacah) + (wK * konversi) + (wV * skorVol);
+        const cat = getKpiCategory(kpi);
+        return {
+          ...d,
+          sumber: d.sumber || (activeDataset === 'padi' ? 'Padi' : 'Palawija'),
+          pDicacah: Number(pDicacah.toFixed(1)),
+          pDiolah: Number(pDiolah.toFixed(1)),
+          konversi: Number(konversi.toFixed(1)),
+          kpi: Number(kpi.toFixed(2)),
+          kpiCat: cat.label,
+          kpiShort: cat.short,
+          kpiColor: cat.color
+        };
+      });
+
+      // 2. Pengawas (agregasi)
+      const map = {};
+      currentData.forEach(item => {
+        if (!map[item.pengawas]) {
+          map[item.pengawas] = { pengawas: item.pengawas, jmlPetugas: 0, assigned: 0, target: 0, dicacah: 0, diolah: 0 };
+        }
+        map[item.pengawas].jmlPetugas += 1;
+        map[item.pengawas].assigned += item.assigned;
+        map[item.pengawas].target += item.target;
+        map[item.pengawas].dicacah += item.dicacah;
+        map[item.pengawas].diolah += item.diolah;
+      });
+      const pengawasRaw = Object.values(map);
+      const maxDiolahPengawas = Math.max(...pengawasRaw.map(p => p.diolah), 1);
+
+      computedPengawas = pengawasRaw.map(p => {
+        const pDicacah = p.target > 0 ? (p.dicacah / p.target) * 100 : 0;
+        const pDiolah = p.target > 0 ? (p.diolah / p.target) * 100 : 0;
+        const cDicacah = Math.min(pDicacah, 100);
+        const cDiolah = Math.min(pDiolah, 100);
+        const konversi = p.dicacah > 0 ? (p.diolah / p.dicacah) * 100 : 0;
+        const skorVol = (p.diolah / maxDiolahPengawas) * 100;
+        const kpi = (wD * cDiolah) + (wC * cDicacah) + (wK * konversi) + (wV * skorVol);
+        const cat = getKpiCategory(kpi);
+        return {
+          ...p,
+          pDicacah: Number(pDicacah.toFixed(1)),
+          pDiolah: Number(pDiolah.toFixed(1)),
+          konversi: Number(konversi.toFixed(1)),
+          kpi: Number(kpi.toFixed(2)),
+          kpiCat: cat.label,
+          kpiShort: cat.short,
+          kpiColor: cat.color
+        };
+      });
+
+      updateSummaryCards();
+    }
+
+    function updateSummaryCards() {
+      const totAssigned = computedPetugas.reduce((s, d) => s + d.assigned, 0);
+      const totTarget = computedPetugas.reduce((s, d) => s + d.target, 0);
+      const totDicacah = computedPetugas.reduce((s, d) => s + d.dicacah, 0);
+      const totDiolah = computedPetugas.reduce((s, d) => s + d.diolah, 0);
+      const pctDicacah = totTarget > 0 ? (totDicacah / totTarget) * 100 : 0;
+      const pctDiolah = totTarget > 0 ? (totDiolah / totTarget) * 100 : 0;
+
+      const fmt = n => n.toLocaleString('id-ID');
+      document.getElementById('sumAssigned').textContent = fmt(totAssigned);
+      document.getElementById('sumTarget').textContent = fmt(totTarget);
+      document.getElementById('sumDicacah').textContent = fmt(totDicacah);
+      document.getElementById('sumDicacahPct').textContent = `${pctDicacah.toFixed(1)}%`;
+      document.getElementById('sumDicacahSub').textContent = `vs Target ${fmt(totTarget)}`;
+      document.getElementById('sumDiolah').textContent = fmt(totDiolah);
+      document.getElementById('sumDiolahPct').textContent = `${pctDiolah.toFixed(1)}%`;
+      document.getElementById('sumDiolahSub').textContent = `vs Target ${fmt(totTarget)}`;
+
+      const cntPet = computedPetugas.length;
+      const cntSup = computedPengawas.length;
+      document.getElementById('sumEntityCounts').textContent = `${cntPet} Petugas • ${cntSup} Pengawas`;
+      document.getElementById('distLabelPetugas').textContent = `Distribusi Kategori KPI Petugas (${cntPet}):`;
+      document.getElementById('distLabelPengawas').textContent = `Pengawas (${cntSup}):`;
+      document.getElementById('tabBtnPetugas').textContent = `Grafik Petugas (${cntPet})`;
+      document.getElementById('tabBtnPengawas').textContent = `Grafik Pengawas (${cntSup})`;
+      document.getElementById('tableModePetugas').textContent = `Petugas (${cntPet})`;
+      document.getElementById('tableModePengawas').textContent = `Pengawas (${cntSup})`;
+
+      const dsLabel = activeDataset === 'gabungan' ? 'Gabungan (Padi + Palawija)' : (activeDataset === 'padi' ? 'Padi' : 'Palawija');
+      document.getElementById('headerSourceBadge').textContent = `Sumber Data: ${dsLabel} • ${cntPet} Petugas • ${cntSup} Pengawas`;
+
+      const avgP = computedPetugas.reduce((s, d) => s + d.kpi, 0) / cntPet;
+      const catP = getKpiCategory(avgP);
+      document.getElementById('avgKpiPetugas').textContent = avgP.toFixed(2);
+      document.getElementById('avgKpiPetugasCat').textContent = `Kategori: ${catP.label}`;
+
+      const avgS = computedPengawas.reduce((s, d) => s + d.kpi, 0) / cntSup;
+      const catS = getKpiCategory(avgS);
+      document.getElementById('avgKpiPengawas').textContent = avgS.toFixed(2);
+      document.getElementById('avgKpiPengawasCat').textContent = `Kategori: ${catS.label}`;
+
+      const dP = { A: 0, B: 0, C: 0, D: 0 };
+      computedPetugas.forEach(x => dP[x.kpiShort]++);
+      document.getElementById('distPetugasA').textContent = `A: ${dP.A}`;
+      document.getElementById('distPetugasB').textContent = `B: ${dP.B}`;
+      document.getElementById('distPetugasC').textContent = `C: ${dP.C}`;
+      document.getElementById('distPetugasD').textContent = `D: ${dP.D}`;
+
+      const dS = { A: 0, B: 0, C: 0, D: 0 };
+      computedPengawas.forEach(x => dS[x.kpiShort]++);
+      document.getElementById('distPengawasA').textContent = `A: ${dS.A}`;
+      document.getElementById('distPengawasB').textContent = `B: ${dS.B}`;
+      document.getElementById('distPengawasC').textContent = `C: ${dS.C}`;
+      document.getElementById('distPengawasD').textContent = `D: ${dS.D}`;
+    }
+
+    function switchDataset(ds) {
+      activeDataset = ds;
+      currentData = ds === 'gabungan' ? gabunganData : (ds === 'padi' ? padiData : palawijaData);
+
+      const btnMap = {
+        gabungan: document.getElementById('dsBtnGabungan'),
+        padi: document.getElementById('dsBtnPadi'),
+        palawija: document.getElementById('dsBtnPalawija')
+      };
+      Object.entries(btnMap).forEach(([key, btn]) => {
+        const sub = btn.querySelector('span:nth-child(2)');
+        if (key === ds) {
+          btn.className = 'mode-active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer flex flex-col items-center justify-center border border-[#1f4e79]';
+          if (sub) sub.className = 'text-[10px] font-medium opacity-90';
+        } else {
+          btn.className = 'bg-slate-50 hover:bg-slate-100 text-slate-700 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex flex-col items-center justify-center border border-slate-200';
+          if (sub) sub.className = 'text-[10px] font-medium text-slate-500';
+        }
+      });
+
+      const desc = document.getElementById('datasetDescText');
+      if (ds === 'gabungan') {
+        desc.innerHTML = 'Menampilkan hasil matching otomatis berdasarkan nama <strong>Petugas (Pencacah)</strong> dari data Padi &amp; Palawija.';
+      } else if (ds === 'padi') {
+        desc.innerHTML = 'Menampilkan data khusus komoditas <strong>Padi</strong> (45 Petugas, 17 Pengawas).';
+      } else {
+        desc.innerHTML = 'Menampilkan data khusus komoditas <strong>Palawija</strong> (27 Petugas, 14 Pengawas).';
+      }
+
+      initFilters();
+      recalculateAllKPI();
+      renderPetugasChart();
+      renderPengawasView();
+      setTableMode(tableMode);
+      showToast(`Dataset beralih ke: ${ds === 'gabungan' ? 'Gabungan (Padi + Palawija)' : (ds === 'padi' ? 'Padi' : 'Palawija')}`);
+    }
+
+    function toggleWeightPanel() {
+      document.getElementById('weightPanel').classList.toggle('hidden');
+    }
+
+    function onWeightChange() {
+      const wD = Number(document.getElementById('wDiolah').value) || 0;
+      const wC = Number(document.getElementById('wDicacah').value) || 0;
+      const wK = Number(document.getElementById('wKonversi').value) || 0;
+      const wV = Number(document.getElementById('wVolume').value) || 0;
+      const total = wD + wC + wK + wV;
+
+      const badge = document.getElementById('weightTotalBadge');
+      badge.textContent = `Total Bobot: ${total}%`;
+      badge.className = total === 100
+        ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-300';
+
+      weights = { diolah: wD, dicacah: wC, konversi: wK, volume: wV };
+      recalculateAllKPI();
+      renderPetugasChart();
+      renderPengawasView();
+      renderKorelasiView();
+      renderDataTable();
+    }
+
+    function resetWeights() {
+      document.getElementById('wDiolah').value = 50;
+      document.getElementById('wDicacah').value = 25;
+      document.getElementById('wKonversi').value = 15;
+      document.getElementById('wVolume').value = 10;
+      onWeightChange();
+      showToast('Bobot KPI dikembalikan ke default (50/25/15/10).');
+    }
+
+    const targetLinePlugin = {
+      id: 'targetLinePlugin',
+      beforeDraw(chart) {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      },
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+        if (!x || x.min > 100 || x.max < 100) return;
+        const xPos = x.getPixelForValue(100);
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#dc2626';
+        ctx.moveTo(xPos, top);
+        ctx.lineTo(xPos, bottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        const label = 'Target 100%';
+        const boxW = ctx.measureText(label).width + 10;
+        ctx.beginPath();
+        ctx.roundRect(xPos - boxW / 2, top - 22, boxW, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, xPos, top - 13);
+        ctx.restore();
+      }
+    };
+
+    const kpiThresholdsPlugin = {
+      id: 'kpiThresholdsPlugin',
+      beforeDraw(chart) {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      },
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+        const thresholds = [
+          { val: 50, color: '#d97706', label: 'C (50)' },
+          { val: 70, color: '#2563eb', label: 'B (70)' },
+          { val: 85, color: '#16a34a', label: 'A (85)' }
+        ];
+        ctx.save();
+        thresholds.forEach(t => {
+          const xPos = x.getPixelForValue(t.val);
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = t.color;
+          ctx.moveTo(xPos, top);
+          ctx.lineTo(xPos, bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = t.color;
+          ctx.font = 'bold 10px Inter, sans-serif';
+          const w = ctx.measureText(t.label).width + 8;
+          ctx.beginPath();
+          ctx.roundRect(xPos - w / 2, top - 21, w, 16, 4);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.label, xPos, top - 13);
+        });
+        ctx.restore();
+      }
+    };
+
+    function setPetugasChartMode(mode) {
+      petugasChartMode = mode;
+      document.getElementById('modePetugasCapaian').className = mode === 'capaian'
+        ? 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      document.getElementById('modePetugasKpi').className = mode === 'kpi'
+        ? 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      renderPetugasChart();
+    }
+
+    function setPengawasChartMode(mode) {
+      pengawasChartMode = mode;
+      document.getElementById('modePengawasCapaian').className = mode === 'capaian'
+        ? 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      document.getElementById('modePengawasKpi').className = mode === 'kpi'
+        ? 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+      renderPengawasView();
+    }
+
+    function renderLegend(containerId, mode) {
+      const el = document.getElementById(containerId);
+      if (mode === 'capaian') {
+        el.innerHTML = `
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#3b82f6]"></span> % Dicacah vs Target</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#16a34a]"></span> % Diolah vs Target</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-[#dc2626]"></span> Target 100%</span>
+        `;
+      } else {
+        el.innerHTML = `
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#16a34a]"></span> A (≥85)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#2563eb]"></span> B (70–84.99)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#d97706]"></span> C (50–69.99)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-[#dc2626]"></span> D (&lt;50)</span>
+        `;
+      }
+    }
+
+    function initFilters() {
+      const select = document.getElementById('filterPengawas');
+      const prevVal = select.value;
+      const uniquePengawas = [...new Set(currentData.map(d => d.pengawas))].sort((a, b) => a.localeCompare(b));
+      select.innerHTML = `<option value="ALL">Semua Pengawas (${uniquePengawas.length})</option>`;
+      uniquePengawas.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+      if (uniquePengawas.includes(prevVal)) select.value = prevVal;
+    }
+
+    function renderPetugasChart() {
+      const sortBy = document.getElementById('sortPetugas').value;
+      const pengawasFilter = document.getElementById('filterPengawas').value;
+      const katFilter = document.getElementById('filterKategoriPetugas').value;
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = computedPetugas.filter(d => {
+        const matchP = pengawasFilter === 'ALL' || d.pengawas === pengawasFilter;
+        const matchK = katFilter === 'ALL' || d.kpiCat === katFilter;
+        const matchS = statusFilter === 'ALL' || d.status === statusFilter;
+        return matchP && matchK && matchS;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'kpiDesc') return b.kpi - a.kpi;
+        if (sortBy === 'kpiAsc') return a.kpi - b.kpi;
+        if (sortBy === 'pDiolah') return b.pDiolah - a.pDiolah || b.kpi - a.kpi;
+        if (sortBy === 'pDicacah') return b.pDicacah - a.pDicacah || b.kpi - a.kpi;
+        return b.diolah - a.diolah || b.kpi - a.kpi;
+      });
+
+      document.getElementById('petugasCountInfo').textContent = `Menampilkan ${filtered.length} petugas`;
+      renderLegend('petugasLegend', petugasChartMode);
+
+      const wrapper = document.getElementById('petugasChartWrapper');
+      const rowH = petugasChartMode === 'capaian' ? 36 : 30;
+      wrapper.style.height = `${Math.max(320, filtered.length * rowH + 80)}px`;
+
+      const labels = filtered.map((d, i) => `${i + 1}. ${d.petugas}`);
+      const ctx = document.getElementById('petugasChart').getContext('2d');
+      if (petugasChartInstance) petugasChartInstance.destroy();
+
+      if (petugasChartMode === 'capaian') {
+        petugasChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: '% Dicacah vs Target', data: filtered.map(d => d.pDicacah), backgroundColor: '#3b82f6', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.78 },
+              { label: '% Diolah vs Target', data: filtered.map(d => d.pDiolah), backgroundColor: '#16a34a', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.78 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 28, right: 24, left: 4, bottom: 8 } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f2f4d',
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  afterTitle: items => `Pengawas: ${filtered[items[0].dataIndex].pengawas}`,
+                  label: item => {
+                    const row = filtered[item.dataIndex];
+                    return item.datasetIndex === 0
+                      ? ` % Dicacah: ${row.pDicacah.toFixed(1)}% (${row.dicacah}/${row.target})`
+                      : ` % Diolah: ${row.pDiolah.toFixed(1)}% (${row.diolah}/${row.target})`;
+                  },
+                  afterBody: items => {
+                    const row = filtered[items[0].dataIndex];
+                    return [` Konversi (O/C): ${row.konversi.toFixed(1)}%`, ` Nilai KPI: ${row.kpi.toFixed(2)} (${row.kpiCat})`];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, suggestedMax: 230, ticks: { callback: v => `${v}%` }, title: { display: true, text: 'Persentase terhadap Target (%)', color: '#1f4e79', font: { weight: 'bold' } } },
+              y: { grid: { display: false }, ticks: { font: { size: 11 }, autoSkip: false } }
+            }
+          },
+          plugins: [targetLinePlugin]
+        });
+      } else {
+        petugasChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Nilai KPI (0–100)',
+              data: filtered.map(d => d.kpi),
+              backgroundColor: filtered.map(d => d.kpiColor),
+              borderRadius: 5,
+              barPercentage: 0.72
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 28, right: 24, left: 4, bottom: 8 } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f2f4d',
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  afterTitle: items => `Pengawas: ${filtered[items[0].dataIndex].pengawas}`,
+                  label: item => {
+                    const r = filtered[item.dataIndex];
+                    return ` Nilai KPI: ${r.kpi.toFixed(2)} (${r.kpiCat})`;
+                  },
+                  afterBody: items => {
+                    const r = filtered[items[0].dataIndex];
+                    return [
+                      ` % Diolah: ${r.pDiolah.toFixed(1)}% | % Dicacah: ${r.pDicacah.toFixed(1)}%`,
+                      ` Konversi (O/C): ${r.konversi.toFixed(1)}% | Diolah: ${r.diolah} / Assigned: ${r.assigned}`
+                    ];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, max: 105, title: { display: true, text: 'Nilai KPI (Skala 0–100)', color: '#1f4e79', font: { weight: 'bold' } } },
+              y: { grid: { display: false }, ticks: { font: { size: 11 }, autoSkip: false } }
+            }
+          },
+          plugins: [kpiThresholdsPlugin]
+        });
+      }
+    }
+
+    function renderPengawasView() {
+      const sortBy = document.getElementById('sortPengawas').value;
+      const list = [...computedPengawas].sort((a, b) => {
+        if (sortBy === 'kpiDesc') return b.kpi - a.kpi;
+        if (sortBy === 'kpiAsc') return a.kpi - b.kpi;
+        if (sortBy === 'pDiolah') return b.pDiolah - a.pDiolah || b.kpi - a.kpi;
+        if (sortBy === 'pDicacah') return b.pDicacah - a.pDicacah || b.kpi - a.kpi;
+        return b.diolah - a.diolah || b.kpi - a.kpi;
+      });
+
+      const wrapper = document.getElementById('pengawasChartWrapper');
+      wrapper.style.height = `${Math.max(420, list.length * 38 + 80)}px`;
+
+      renderLegend('pengawasLegend', pengawasChartMode);
+      const ctx = document.getElementById('pengawasChart').getContext('2d');
+      if (pengawasChartInstance) pengawasChartInstance.destroy();
+
+      if (pengawasChartMode === 'capaian') {
+        pengawasChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: list.map((p, i) => `${i + 1}. ${p.pengawas}`),
+            datasets: [
+              { label: '% Dicacah vs Target', data: list.map(p => p.pDicacah), backgroundColor: '#3b82f6', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.78 },
+              { label: '% Diolah vs Target', data: list.map(p => p.pDiolah), backgroundColor: '#16a34a', borderRadius: 4, barPercentage: 0.85, categoryPercentage: 0.78 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 28, right: 24, left: 4, bottom: 8 } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f2f4d',
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  afterTitle: items => `Petugas: ${list[items[0].dataIndex].jmlPetugas} | Assigned: ${list[items[0].dataIndex].assigned}`,
+                  label: item => {
+                    const p = list[item.dataIndex];
+                    return item.datasetIndex === 0
+                      ? ` % Dicacah: ${p.pDicacah.toFixed(1)}% (${p.dicacah}/${p.target})`
+                      : ` % Diolah: ${p.pDiolah.toFixed(1)}% (${p.diolah}/${p.target})`;
+                  },
+                  afterBody: items => {
+                    const p = list[items[0].dataIndex];
+                    return [` Konversi (O/C): ${p.konversi.toFixed(1)}%`, ` Nilai KPI: ${p.kpi.toFixed(2)} (${p.kpiCat})`];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, suggestedMax: 210, ticks: { callback: v => `${v}%` }, title: { display: true, text: 'Persentase Agregasi terhadap Target (%)', color: '#1f4e79', font: { weight: 'bold' } } },
+              y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+            }
+          },
+          plugins: [targetLinePlugin]
+        });
+      } else {
+        pengawasChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: list.map((p, i) => `${i + 1}. ${p.pengawas}`),
+            datasets: [{
+              label: 'Nilai KPI Pengawas (0–100)',
+              data: list.map(p => p.kpi),
+              backgroundColor: list.map(p => p.kpiColor),
+              borderRadius: 5,
+              barPercentage: 0.72
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 28, right: 24, left: 4, bottom: 8 } },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f2f4d',
+                padding: 12,
+                cornerRadius: 8,
+                callbacks: {
+                  afterTitle: items => `Petugas: ${list[items[0].dataIndex].jmlPetugas} | Diolah: ${list[items[0].dataIndex].diolah}`,
+                  label: item => {
+                    const p = list[item.dataIndex];
+                    return ` Nilai KPI: ${p.kpi.toFixed(2)} (${p.kpiCat})`;
+                  },
+                  afterBody: items => {
+                    const p = list[items[0].dataIndex];
+                    return [` % Diolah: ${p.pDiolah.toFixed(1)}% | % Dicacah: ${p.pDicacah.toFixed(1)}%`, ` Konversi (O/C): ${p.konversi.toFixed(1)}%`];
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, max: 105, title: { display: true, text: 'Nilai KPI Pengawas (Skala 0–100)', color: '#1f4e79', font: { weight: 'bold' } } },
+              y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+            }
+          },
+          plugins: [kpiThresholdsPlugin]
+        });
+      }
+    }
+
+    function setTableMode(mode) {
+      tableMode = mode;
+      const btnP = document.getElementById('tableModePetugas');
+      const btnS = document.getElementById('tableModePengawas');
+      const searchInput = document.getElementById('searchInput');
+      const exportText = document.getElementById('exportActiveBtnText');
+      const titleEl = document.getElementById('tabelHeaderTitle');
+      const subEl = document.getElementById('tabelHeaderSub');
+      const dsLabel = activeDataset === 'gabungan' ? 'Gabungan' : (activeDataset === 'padi' ? 'Padi' : 'Palawija');
+
+      if (mode === 'petugas') {
+        btnP.className = 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer';
+        btnS.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        searchInput.placeholder = 'Cari petugas, pengawas, atau kecamatan...';
+        exportText.textContent = `Export CSV Petugas (${dsLabel})`;
+        titleEl.innerHTML = `Data Tabel &amp; KPI Petugas – ${dsLabel} (${computedPetugas.length} Pencacah)`;
+        subEl.textContent = 'Menampilkan rincian capaian dan nilai KPI per petugas pencacah';
+      } else {
+        btnS.className = 'mode-active px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer';
+        btnP.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        searchInput.placeholder = 'Cari nama pengawas...';
+        exportText.textContent = `Export CSV Pengawas (${dsLabel})`;
+        titleEl.innerHTML = `Tabel Ringkasan Agregasi &amp; KPI Pengawas – ${dsLabel} (${computedPengawas.length} Pengawas)`;
+        subEl.textContent = 'Menampilkan agregasi total beban, capaian vs target, konversi, dan nilai KPI per pengawas';
+      }
+      renderDataTable();
+    }
+
+    function renderDataTable() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const katFilter = document.getElementById('filterKategoriTabel').value;
+      const thead = document.getElementById('fullTableHead');
+      const tbody = document.getElementById('fullTableBody');
+
+      if (tableMode === 'petugas') {
+        thead.innerHTML = `
+          <tr>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Rank</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Kec</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Petugas (Pencacah)</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Assigned</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Target</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Dicacah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Diolah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">% Dicacah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">% Diolah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Konversi (O/C)</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Nilai KPI</th>
+            <th class="px-4 py-3 text-center text-xs font-semibold uppercase">Kategori KPI</th>
+          </tr>
+        `;
+
+        const filtered = computedPetugas
+          .filter(d => {
+            const matchQ = d.petugas.toLowerCase().includes(q) || d.pengawas.toLowerCase().includes(q) || d.kec.toLowerCase().includes(q);
+            const matchK = katFilter === 'ALL' || d.kpiCat === katFilter;
+            return matchQ && matchK;
+          })
+          .sort((a, b) => b.kpi - a.kpi);
+
+        document.getElementById('tableCountInfo').textContent = `Menampilkan ${filtered.length} dari ${computedPetugas.length} petugas`;
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-500">Tidak ada data petugas yang cocok.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((d, idx) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-3 py-2.5 text-center text-slate-500">${idx + 1}</td>
+            <td class="px-3 py-2.5 text-center font-mono text-xs text-slate-600">${d.kec}</td>
+            <td class="px-4 py-2.5 font-semibold text-slate-900 whitespace-nowrap">${d.petugas}</td>
+            <td class="px-3 py-2.5 text-center">${d.assigned}</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#dc2626]">${d.target}</td>
+            <td class="px-3 py-2.5 text-center text-[#3b82f6] font-medium">${d.dicacah}</td>
+            <td class="px-3 py-2.5 text-center text-[#16a34a] font-medium">${d.diolah}</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#3b82f6]">${d.pDicacah.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#16a34a]">${d.pDiolah.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-slate-700">${d.konversi.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-extrabold text-slate-900">${d.kpi.toFixed(2)}</td>
+            <td class="px-4 py-2.5 text-center">${getCategoryBadge(d.kpiCat)}</td>
+          </tr>
+        `).join('');
+      } else {
+        thead.innerHTML = `
+          <tr>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Rank</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase">Pengawas</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Jml Petugas</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Total Assigned</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Target</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Dicacah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Diolah</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">% Dicacah vs Target</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">% Diolah vs Target</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Konversi (O/C)</th>
+            <th class="px-3 py-3 text-center text-xs font-semibold uppercase">Nilai KPI</th>
+            <th class="px-4 py-3 text-center text-xs font-semibold uppercase">Kategori KPI</th>
+          </tr>
+        `;
+
+        const filtered = computedPengawas
+          .filter(p => {
+            const matchQ = p.pengawas.toLowerCase().includes(q);
+            const matchK = katFilter === 'ALL' || p.kpiCat === katFilter;
+            return matchQ && matchK;
+          })
+          .sort((a, b) => b.kpi - a.kpi);
+
+        document.getElementById('tableCountInfo').textContent = `Menampilkan ${filtered.length} dari ${computedPengawas.length} pengawas`;
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-500">Tidak ada data pengawas yang cocok.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((p, idx) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-3 py-2.5 text-center font-medium text-slate-500">${idx + 1}</td>
+            <td class="px-4 py-2.5 font-semibold text-slate-800 whitespace-nowrap">${p.pengawas}</td>
+            <td class="px-3 py-2.5 text-center">${p.jmlPetugas}</td>
+            <td class="px-3 py-2.5 text-center">${p.assigned}</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#dc2626]">${p.target}</td>
+            <td class="px-3 py-2.5 text-center font-medium text-[#3b82f6]">${p.dicacah}</td>
+            <td class="px-3 py-2.5 text-center font-medium text-[#16a34a]">${p.diolah}</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#3b82f6]">${p.pDicacah.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-[#16a34a]">${p.pDiolah.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-semibold text-slate-700">${p.konversi.toFixed(1)}%</td>
+            <td class="px-3 py-2.5 text-center font-extrabold text-slate-900">${p.kpi.toFixed(2)}</td>
+            <td class="px-4 py-2.5 text-center">${getCategoryBadge(p.kpiCat)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function exportActiveCSV() {
+      if (tableMode === 'petugas') {
+        exportPetugasCSV();
+      } else {
+        exportPengawasCSV();
+      }
+    }
+
+    function downloadChartPNG(canvasId, filename, titleText) {
+      const sourceCanvas = document.getElementById(canvasId);
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = sourceCanvas.width + 40;
+      exportCanvas.height = sourceCanvas.height + 70;
+      const ctx = exportCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+      ctx.fillStyle = '#1f4e79';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText(titleText, 24, 34);
+      ctx.drawImage(sourceCanvas, 20, 50);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = exportCanvas.toDataURL('image/png', 1.0);
+      link.click();
+      showToast(`Grafik diunduh: ${filename}`);
+    }
+
+    function downloadPetugasPNG() {
+      const dsLabel = activeDataset === 'gabungan' ? 'Gabungan' : (activeDataset === 'padi' ? 'Padi' : 'Palawija');
+      const title = petugasChartMode === 'kpi'
+        ? `Skor KPI Petugas – ${dsLabel} (Skala 0–100)`
+        : `Grafik Capaian Petugas – ${dsLabel} (% Dicacah & % Diolah vs Target)`;
+      const file = petugasChartMode === 'kpi' ? `grafik-kpi-petugas-${activeDataset}.png` : `grafik-capaian-petugas-${activeDataset}.png`;
+      downloadChartPNG('petugasChart', file, title);
+    }
+
+    function downloadPengawasPNG() {
+      const dsLabel = activeDataset === 'gabungan' ? 'Gabungan' : (activeDataset === 'padi' ? 'Padi' : 'Palawija');
+      const title = pengawasChartMode === 'kpi'
+        ? `Skor KPI Pengawas – ${dsLabel} (Skala 0–100)`
+        : `Grafik Capaian Pengawas – ${dsLabel} (% Dicacah & % Diolah vs Target)`;
+      const file = pengawasChartMode === 'kpi' ? `grafik-kpi-pengawas-${activeDataset}.png` : `grafik-capaian-pengawas-${activeDataset}.png`;
+      downloadChartPNG('pengawasChart', file, title);
+    }
+
+    function exportPetugasCSV() {
+      const header = ['Rank', 'Kecamatan', 'Petugas', 'Assigned', 'Target', 'Dicacah', 'Diolah', '% Dicacah', '% Diolah', 'Konversi (O/C)', 'Nilai KPI', 'Kategori KPI'];
+      const sorted = [...computedPetugas].sort((a, b) => b.kpi - a.kpi);
+      const rows = sorted.map((d, i) => [
+        i + 1, d.kec,
+        `"${d.petugas}"`,
+        d.assigned, d.target, d.dicacah, d.diolah,
+        d.pDicacah.toFixed(1), d.pDiolah.toFixed(1), d.konversi.toFixed(1), d.kpi.toFixed(2), `"${d.kpiCat}"`
+      ].join(','));
+      downloadCSV([header.join(','), ...rows].join('\n'), `rekap_kpi_petugas_${activeDataset}.csv`);
+    }
+
+    function exportPengawasCSV() {
+      const header = ['Rank', 'Pengawas', 'Jml Petugas', 'Assigned', 'Target', 'Dicacah', 'Diolah', '% Dicacah', '% Diolah', 'Konversi (O/C)', 'Nilai KPI', 'Kategori KPI'];
+      const sorted = [...computedPengawas].sort((a, b) => b.kpi - a.kpi);
+      const rows = sorted.map((p, i) => [
+        i + 1, `"${p.pengawas}"`, p.jmlPetugas,
+        p.assigned, p.target, p.dicacah, p.diolah,
+        p.pDicacah.toFixed(1), p.pDiolah.toFixed(1), p.konversi.toFixed(1), p.kpi.toFixed(2), `"${p.kpiCat}"`
+      ].join(','));
+      downloadCSV([header.join(','), ...rows].join('\n'), `rekap_kpi_pengawas_${activeDataset}.csv`);
+    }
+
+    function downloadCSV(content, filename) {
+      const link = document.createElement('a');
+      link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(content);
+      link.download = filename;
+      link.click();
+      showToast(`CSV diunduh: ${filename}`);
+    }
+
+    function switchTab(tab) {
+      ['petugas', 'pengawas', 'korelasi', 'tabel'].forEach(t => {
+        const panel = document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        }
+      });
+      if (tab === 'pengawas') renderPengawasView();
+      if (tab === 'korelasi') renderKorelasiView();
+      if (tab === 'tabel') renderDataTable();
+    }
+
+    function renderKorelasiView() {
+      const supMap = {};
+      computedPengawas.forEach(p => {
+        supMap[p.pengawas] = p;
+      });
+
+      // Sinkronkan opsi filter pengawas di tab Korelasi
+      const filterEl = document.getElementById('corrFilterPengawas');
+      const prevFilter = filterEl.value;
+      const uniqueSups = [...new Set(computedPetugas.map(p => p.pengawas))].sort((a, b) => a.localeCompare(b));
+      filterEl.innerHTML = `<option value="ALL">Semua Pengawas (${uniqueSups.length})</option>` +
+        uniqueSups.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (uniqueSups.includes(prevFilter)) filterEl.value = prevFilter;
+      const selectedSup = filterEl.value;
+      const sortMode = document.getElementById('corrSortGap').value;
+
+      const allPairs = computedPetugas.map(pet => {
+        const sup = supMap[pet.pengawas];
+        const x = sup ? sup.kpi : 0;
+        const y = pet.kpi;
+        return {
+          pengawas: pet.pengawas,
+          petugas: pet.petugas,
+          x: x,
+          y: y,
+          gap: Number((y - x).toFixed(2)),
+          kpiCat: pet.kpiCat,
+          kpiColor: pet.kpiColor
+        };
+      });
+
+      const pairs = selectedSup === 'ALL'
+        ? allPairs
+        : allPairs.filter(p => p.pengawas === selectedSup);
+
+      const n = pairs.length;
+      const sumX = pairs.reduce((s, p) => s + p.x, 0);
+      const sumY = pairs.reduce((s, p) => s + p.y, 0);
+      const sumXY = pairs.reduce((s, p) => s + p.x * p.y, 0);
+      const sumX2 = pairs.reduce((s, p) => s + p.x * p.x, 0);
+      const sumY2 = pairs.reduce((s, p) => s + p.y * p.y, 0);
+
+      const num = (n * sumXY) - (sumX * sumY);
+      const den = Math.sqrt(((n * sumX2) - (sumX * sumX)) * ((n * sumY2) - (sumY * sumY)));
+      const r = den === 0 ? 0 : num / den;
+      const r2 = r * r;
+
+      const slopeDen = (n * sumX2) - (sumX * sumX);
+      const slope = slopeDen === 0 ? 0 : num / slopeDen;
+      const intercept = n === 0 ? 0 : (sumY - slope * sumX) / n;
+
+      const absR = Math.abs(r);
+      let strength = 'Tidak ada / Sangat Lemah';
+      if (absR >= 0.8) strength = 'Sangat Kuat';
+      else if (absR >= 0.6) strength = 'Kuat';
+      else if (absR >= 0.4) strength = 'Sedang';
+      else if (absR >= 0.2) strength = 'Lemah';
+      const dir = r >= 0 ? 'Positif' : 'Negatif';
+
+      document.getElementById('corrRVal').textContent = r.toFixed(3);
+      document.getElementById('corrStrength').textContent = `${strength} (${dir})`;
+      document.getElementById('corrR2Val').textContent = `${(r2 * 100).toFixed(1)}%`;
+      document.getElementById('corrEq').textContent = `y = ${slope.toFixed(2)}x ${intercept >= 0 ? '+' : '-'} ${Math.abs(intercept).toFixed(2)}`;
+      document.getElementById('corrN').textContent = n;
+
+      // Update interpretasi otomatis
+      const aboveCount = pairs.filter(p => p.gap >= 0).length;
+      const belowCount = pairs.filter(p => p.gap < 0).length;
+      const interpEl = document.getElementById('corrInterpretationText');
+      if (selectedSup !== 'ALL') {
+        interpEl.innerHTML = `Untuk pengawas <strong>${selectedSup}</strong> (${n} petugas), terdapat <strong>${aboveCount} petugas</strong> dengan KPI di atas/sama dengan agregat pengawasnya dan <strong>${belowCount} petugas</strong> di bawah agregat. Perhatikan petugas dengan <strong>Gap negatif terbesar</strong> sebagai prioritas pembinaan.`;
+      } else {
+        interpEl.innerHTML = `Nilai korelasi <strong>r = ${r.toFixed(3)} (${strength} ${dir})</strong> menunjukkan bahwa sekitar <strong>${(r2 * 100).toFixed(1)}%</strong> variasi KPI petugas sejalan dengan capaian agregat pengawasnya, sedangkan <strong>${(100 - r2 * 100).toFixed(1)}%</strong> dipengaruhi faktor lain. Secara keseluruhan ada <strong>${aboveCount} petugas</strong> di atas/sama dengan agregat pengawasnya dan <strong>${belowCount} petugas</strong> di bawah agregat.`;
+      }
+
+      // Render tabel rincian gap
+      const tbody = document.getElementById('korelasiTableBody');
+      const sortedPairs = [...pairs].sort((a, b) => {
+        if (sortMode === 'gapAsc') return a.gap - b.gap;
+        if (sortMode === 'pengawasAsc') return a.pengawas.localeCompare(b.pengawas) || b.gap - a.gap;
+        return b.gap - a.gap;
+      });
+      tbody.innerHTML = sortedPairs.map((p, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-3 py-2 text-center text-slate-500">${idx + 1}</td>
+          <td class="px-4 py-2 text-slate-700 whitespace-nowrap">${p.pengawas}</td>
+          <td class="px-3 py-2 text-center font-semibold text-blue-700">${p.x.toFixed(2)}</td>
+          <td class="px-4 py-2 font-semibold text-slate-900 whitespace-nowrap">${p.petugas}</td>
+          <td class="px-3 py-2 text-center font-semibold text-slate-900">${p.y.toFixed(2)}</td>
+          <td class="px-3 py-2 text-center font-bold ${p.gap >= 0 ? 'text-emerald-600' : 'text-red-600'}">${p.gap >= 0 ? '+' : ''}${p.gap.toFixed(2)}</td>
+          <td class="px-4 py-2 text-center">${getCategoryBadge(p.kpiCat)}</td>
+        </tr>
+      `).join('');
+
+      // Render Scatter Plot + Garis Regresi
+      const ctx = document.getElementById('korelasiChart').getContext('2d');
+      if (korelasiChartInstance) korelasiChartInstance.destroy();
+
+      const minX = 0;
+      const maxX = 100;
+      const lineData = [
+        { x: minX, y: Math.max(0, Math.min(100, slope * minX + intercept)) },
+        { x: maxX, y: Math.max(0, Math.min(100, slope * maxX + intercept)) }
+      ];
+
+      korelasiChartInstance = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Pasangan KPI Petugas vs Pengawas',
+              data: pairs.map(p => ({ x: p.x, y: p.y, meta: p })),
+              backgroundColor: pairs.map(p => p.kpiColor),
+              borderColor: '#ffffff',
+              borderWidth: 1.5,
+              pointRadius: 6.5,
+              pointHoverRadius: 9
+            },
+            {
+              label: 'Garis Regresi Linier',
+              type: 'line',
+              data: lineData,
+              borderColor: '#0f2f4d',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f2f4d',
+              padding: 12,
+              cornerRadius: 8,
+              callbacks: {
+                label: item => {
+                  if (item.datasetIndex === 1) return ` Tren: y = ${slope.toFixed(2)}x + ${intercept.toFixed(2)}`;
+                  const m = item.raw.meta;
+                  return [
+                    ` Petugas: ${m.petugas} (KPI: ${m.y.toFixed(2)})`,
+                    ` Pengawas: ${m.pengawas} (KPI: ${m.x.toFixed(2)})`,
+                    ` Gap (Y − X): ${m.gap >= 0 ? '+' : ''}${m.gap.toFixed(2)}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 0,
+              max: 105,
+              title: { display: true, text: 'Nilai KPI Pengawas (X)', color: '#1f4e79', font: { weight: 'bold' } }
+            },
+            y: {
+              min: 0,
+              max: 105,
+              title: { display: true, text: 'Nilai KPI Petugas (Y)', color: '#1f4e79', font: { weight: 'bold' } }
+            }
+          }
+        }
+      });
+    }
+
+    function downloadKorelasiPNG() {
+      const dsLabel = activeDataset === 'gabungan' ? 'Gabungan' : (activeDataset === 'padi' ? 'Padi' : 'Palawija');
+      downloadChartPNG('korelasiChart', `korelasi-kpi-${activeDataset}.png`, `Korelasi KPI Pengawas vs Petugas – ${dsLabel}`);
+    }
+
+    function exportKorelasiCSV() {
+      const supMap = {};
+      computedPengawas.forEach(p => { supMap[p.pengawas] = p; });
+      const selectedSup = document.getElementById('corrFilterPengawas').value;
+      const sortMode = document.getElementById('corrSortGap').value;
+      let pairs = computedPetugas.map(pet => {
+        const x = supMap[pet.pengawas] ? supMap[pet.pengawas].kpi : 0;
+        const y = pet.kpi;
+        return { pengawas: pet.pengawas, x, petugas: pet.petugas, y, gap: Number((y - x).toFixed(2)), kpiCat: pet.kpiCat };
+      });
+      if (selectedSup !== 'ALL') pairs = pairs.filter(p => p.pengawas === selectedSup);
+      pairs.sort((a, b) => sortMode === 'gapAsc' ? a.gap - b.gap : (sortMode === 'pengawasAsc' ? a.pengawas.localeCompare(b.pengawas) : b.gap - a.gap));
+
+      const header = ['No', 'Pengawas', 'KPI Pengawas (X)', 'Petugas', 'KPI Petugas (Y)', 'Gap (Y - X)', 'Kategori Petugas'];
+      const rows = pairs.map((p, i) => [
+        i + 1, `"${p.pengawas}"`, p.x.toFixed(2), `"${p.petugas}"`, p.y.toFixed(2), p.gap.toFixed(2), `"${p.kpiCat}"`
+      ].join(','));
+      downloadCSV([header.join(','), ...rows].join('\n'), `korelasi_kpi_${activeDataset}.csv`);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    window.onload = function () {
+      initFilters();
+      recalculateAllKPI();
+      renderPetugasChart();
+      renderPengawasView();
+      renderKorelasiView();
+      setTableMode(tableMode);
+    };
+  </script>
+</body>
+</html>
